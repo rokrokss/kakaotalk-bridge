@@ -32,7 +32,7 @@ function BridgeConnectionSetup({api, isActive, onChange, feedback}) {
   let state = null, timer = null, loading = false, sending = false, epoch = 0, prefilled = false, connections = null;
   // undefined: decide from the next status. null: let the user choose a use.
   let method, destination = null, editing = false, formError = '', checkError = '', checkRequested = false;
-  const destinations = {chatgpt: ['openai-tunnel', 'https', 'tailscale'], desktop: ['stdio'], remote: ['https', 'tailscale']};
+  const destinations = {chatgpt: ['openai-tunnel', 'https', 'tailscale'], claude: ['https', 'tailscale'], desktop: ['stdio'], remote: ['https', 'tailscale']};
   const labels = {https: 'HTTPS 및 OAuth 설정', tailscale: 'Tailscale 설정', 'openai-tunnel': '터널 연결'};
   const pending = ['running', 'action_required', 'interrupted', 'failed'];
 
@@ -125,9 +125,12 @@ function BridgeConnectionSetup({api, isActive, onChange, feedback}) {
     const guide = method === 'stdio' ? {kind: 'stdio', value: ''} : connectionGuidance(state, method);
     const kind = guide?.kind, tunnel = connections?.tunnel;
     const unapproved = kind === 'tunnel' && !!connections && !tunnel?.approved;
+    // Claude has no setting of its own, so its steps follow the use picked in this visit.
+    const claude = kind === 'https' && destination === 'claude';
     el('ai-finish-help').textContent = unapproved
       ? '터널은 설정되었지만 아직 허용되지 않았습니다. 허용하면 연결을 해제할 때까지 이 개인 터널이 수집된 메시지를 읽고 이벤트 구독을 관리할 수 있습니다.'
       : kind === 'tunnel' ? '개인 터널 연결이 허용되어 있습니다. ChatGPT에 추가하세요.'
+      : claude ? 'Claude에서 연결하는 동안 이 화면을 열어 두세요.'
       : kind === 'https' ? 'AI 서비스에서 연결하는 동안 이 화면을 열어 두세요.' : '';
     el('ai-finish-help').hidden = !el('ai-finish-help').textContent;
     el('ai-approve-tunnel').hidden = !unapproved;
@@ -135,11 +138,12 @@ function BridgeConnectionSetup({api, isActive, onChange, feedback}) {
     el('ai-client-label').textContent = kind === 'tunnel' ? '터널 ID' : 'MCP 서버 URL';
     el('ai-client-value').textContent = guide?.value || '';
     el('ai-finish-tunnel').hidden = kind !== 'tunnel' || unapproved;
-    el('ai-finish-https').hidden = kind !== 'https';
+    el('ai-finish-https').hidden = kind !== 'https' || claude;
+    el('ai-finish-claude').hidden = !claude;
     el('ai-stdio').hidden = el('ai-finish-stdio').hidden = el('ai-ssh').hidden = kind !== 'stdio';
     if (kind === 'stdio') renderStdio();
     const waiting = connections?.pending?.length || 0;
-    el('ai-https-approve').textContent = connections?.approval_mode === 'admin'
+    el('ai-https-approve').textContent = el('ai-claude-approve').textContent = connections?.approval_mode === 'admin'
       ? `이 화면 위의 승인 요청에서 연결 창의 코드와 같은지 확인하고 연결 승인을 누르세요.${waiting ? ` 지금 ${waiting}개가 기다리고 있습니다.` : ''}`
       : connections?.approval_mode === 'key' ? '연결 창에 서버의 연결 키를 입력하세요.'
       : '연결 창에서 패스키로 인증하고 연결을 허용하세요.';

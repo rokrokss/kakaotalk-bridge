@@ -247,7 +247,7 @@ async function updateState() {
     }
     lastObservation = state.collector.last_observation_received_at || null;
     if (collectionBaseline !== null && lastObservation && Date.parse(lastObservation) > collectionBaseline) {
-      $('test-result').textContent = '새 메시지가 수집되었습니다. ChatGPT에서 내용을 확인하세요.';
+      $('test-result').textContent = '새 메시지가 수집되었습니다. ChatGPT·Claude 등 연결한 AI에서 내용을 확인하세요.';
       collectionBaseline = null;
     }
     busy = state.job.state === 'running';

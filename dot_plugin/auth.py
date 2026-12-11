@@ -20,6 +20,13 @@ from dot_plugin import network
 from dot_plugin.config import SCOPES
 from dot_plugin.pages import page as render_page
 
+# client_id → (redirect host, display name)
+CIMD_CLIENTS = {
+    "https://chatgpt.com/oauth/client.json": ("chatgpt.com", "ChatGPT"),
+    # Claude's hosted apps (claude.ai, Desktop, mobile) share this document.
+    "https://claude.ai/oauth/mcp-oauth-client-metadata": ("claude.ai", "Claude"),
+}
+
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
@@ -177,9 +184,11 @@ class OAuth:
             return client
         if client_id.startswith("reg_"):
             return self.registration(client_id)
-        # Only OpenAI's documented CIMD endpoint is accepted; failed fetches never
-        # grant wildcard redirect access. DCR remains available as a fallback.
-        if client_id == "https://chatgpt.com/oauth/client.json":
+        # Only these documented CIMD endpoints are accepted, each with redirects on
+        # its own host; failed fetches never grant wildcard redirect access. DCR
+        # remains available as a fallback.
+        if client_id in CIMD_CLIENTS:
+            host, name = CIMD_CLIENTS[client_id]
             status, data = network.public_request(client_id)
             try:
                 doc = json.loads(data)
@@ -200,7 +209,7 @@ class OAuth:
                     url = urlsplit(uri)
                     if (
                         url.scheme != "https"
-                        or url.hostname != "chatgpt.com"
+                        or url.hostname != host
                         or url.username
                         or url.password
                         or url.fragment
@@ -212,7 +221,7 @@ class OAuth:
                 "client_id": client_id,
                 "redirect_uris": redirects,
                 "token_endpoint_auth_method": "none",
-                "client_name": "ChatGPT",
+                "client_name": name,
                 "metadata_expires": time.time() + 3600,
             }
             self.state.put("client", client_id, client)
@@ -335,7 +344,7 @@ class OAuth:
         if self.config.approval_mode == "admin":
             record = self.state.get("approval", digest(ticket))
             page = render_page(
-                "ChatGPT 연결",
+                "AI 연결",
                 f'''<h1>관리 화면에서 확인</h1>
 <p>비공개 관리 화면을 열고 <strong>AI 연결</strong>을 선택하세요.</p>
 <p>승인 전에 아래 코드와 클라이언트가 일치하는지 확인하세요:</p>
