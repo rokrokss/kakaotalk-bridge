@@ -1,6 +1,6 @@
 # MCP 이벤트
 
-[ChatGPT 연결](dot-plugin.md) · [API](api.md)
+[ChatGPT·Claude 연결](dot-plugin.md) · [API](api.md)
 
 `message.created`는 별도로 구독하는 선택 기능입니다. 서버 시작이나 플러그인 연결만으로 자동 구독되지 않습니다. 이벤트 없이도 메시지를 조회하고 검색할 수 있습니다.
 

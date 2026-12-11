@@ -70,7 +70,8 @@ curl -fsSL https://raw.githubusercontent.com/rokrokss/kakaotalk-bridge/main/inst
 
 | 사용하려는 환경 | 관리 화면에서 선택 | 필요한 것 |
 | --- | --- | --- |
-| 공개 서버 주소 없이 ChatGPT 사용 | **ChatGPT → 개인 터널** | OpenAI 터널 ID와 실행용 API 키. [터널 안내](docs/openai-tunnel.md) |
+| 공개 서버 주소 없이 ChatGPT·Dot 사용 | **ChatGPT → 개인 터널** | OpenAI 터널 ID와 실행용 API 키. [터널 안내](docs/openai-tunnel.md) |
+| Claude·Claude Duet에서 사용 | **Claude → 기존 HTTPS 주소** 또는 **Tailscale로 주소 만들기** | 설정된 HTTPS 프록시 또는 Tailscale Funnel. [Claude 안내](docs/dot-plugin.md#claude) |
 | HTTPS로 ChatGPT 또는 다른 원격 AI 연결 | **기존 HTTPS 주소** 또는 **Tailscale로 주소 만들기** | 설정된 HTTPS 프록시 또는 Tailscale Funnel. [HTTPS 안내](docs/dot-plugin.md) |
 | 내 컴퓨터의 AI 앱 | **내 컴퓨터의 AI 앱** | MCP 명령을 실행할 수 있는 클라이언트. 원격 서버라면 SSH 접근 권한. [클라이언트 설정](docs/api.md#stdio-mcp) |
 

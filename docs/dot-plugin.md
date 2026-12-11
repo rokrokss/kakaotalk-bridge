@@ -1,17 +1,28 @@
-# ChatGPT 연결
+# ChatGPT·Claude 연결
 
 [README](../README.md) · [이벤트](events.md) · [보안](security.md)
 
-`dot-plugin`은 ChatGPT 등 원격 AI 클라이언트를 연결하는 OAuth MCP 서버입니다. 이 문서는 공개 HTTPS 연결을 다룹니다. 서버에서 나가는 연결만 사용하려면 [개인 터널](openai-tunnel.md)을 참고하세요.
+`dot-plugin`은 ChatGPT·Claude 등 원격 AI 클라이언트를 연결하는 OAuth MCP 서버입니다. 이 문서는 공개 HTTPS 연결을 다룹니다. 서버에서 나가는 연결만 사용하려면 [개인 터널](openai-tunnel.md)을 참고하세요.
 
 <a id="connect"></a>
 ## 연결
 
-**AI 연결 → AI 연결 설정**에서 **ChatGPT** 또는 **다른 원격 AI 서비스**를 선택하고 기존 HTTPS 주소나 Tailscale을 고르세요. 출처 주소 또는 전체 `/mcp` URL을 입력하면 OAuth를 준비하고 클라이언트 주소를 표시합니다. 기존 관리·패스키 출처는 유지됩니다. 수동 배포는 아래 절차를 따르세요.
+**AI 연결 → AI 연결 설정**에서 **ChatGPT**, **Claude** 또는 **다른 원격 AI 서비스**를 선택하고 기존 HTTPS 주소나 Tailscale을 고르세요. 출처 주소 또는 전체 `/mcp` URL을 입력하면 OAuth를 준비하고 클라이언트 주소를 표시합니다. 기존 관리·패스키 출처는 유지됩니다. 수동 배포는 아래 절차를 따르세요.
 
 1. ChatGPT 웹에서 **플러그인(Plugins) → + → 사용자 지정 MCP 서버 만들기(Create custom MCP server)** 메뉴를 여세요. 이름을 `KakaoTalk Bridge`로 정하고 저장된 `https://<your-host>/mcp`와 **OAuth**를 선택하세요. 등록 방식을 물으면 CIMD를 선택하고 선택적인 고정 클라이언트 인증 정보는 비워 두세요. 안내를 확인하고 생성하세요.
 2. 동의 화면을 따르세요. 공용 HTTPS 관리·MCP 구성은 패스키로 인증하고 클라이언트·돌아갈 주소·권한을 확인한 뒤 **연결 허용**을 누릅니다. localhost·비공개 관리 구성은 **AI 연결**에서 8자리 코드를 맞추고 **연결 승인**을 누릅니다. 취소하면 연결되지 않습니다.
 3. 플러그인을 설치하고 대화에서 **@KakaoTalk Bridge**를 선택하세요. 수집 상태를 요청한 뒤 휴대폰에서 나에게 구별되는 메시지를 보내 정확한 문구를 찾아보세요. [완료와 문제 해결](web-ui.md#finish-in-your-ai-client)
+
+<a id="claude"></a>
+### Claude
+
+Claude는 Anthropic 클라우드에서 연결하므로 공개 HTTPS 주소(기존 주소 또는 Tailscale Funnel)가 필요합니다. 로컬 stdio와 개인 OpenAI 터널은 Claude 커넥터에 쓸 수 없습니다. 관리 화면에서 **Claude**를 고르고 주소를 준비하면 마지막 단계에 아래 순서가 나옵니다.
+
+1. claude.ai에서 **Plugins → Add → Add custom connector**를 여세요. **Server URL**에 저장된 `https://<your-host>/mcp`를 끝의 `/mcp`까지 그대로 입력하고 **Continue**를 누르세요. 이름은 서버가 알려 준 `KakaoTalk Bridge`로 채워집니다. 로그인 방식 OAuth와 OAuth 클라이언트 **Claude's OAuth client (CIMD)**를 그대로 두고 **Add**를 누르세요.
+2. 연결하면 위 2단계와 같은 동의 화면이 열립니다. Claude는 Bridge가 알리는 모든 범위를 요청하므로 **메시지 전송(`kakao.send`)도 함께 허용됩니다.** 지금은 Claude 연결만 읽기 전용으로 허용할 수 없으니, 전송을 원하지 않으면 연결하지 마세요.
+3. 대화에서 커넥터를 켜고 수집 상태를 요청하세요. 추가한 커넥터는 같은 계정의 claude.ai·Claude Desktop·모바일 앱에서 함께 쓸 수 있습니다. Claude Duet도 계정에 연결된 이 커넥터를 그대로 씁니다.
+
+OAuth 승인은 30일 뒤 만료됩니다. 그 뒤에는 Claude에서 커넥터를 다시 연결하세요. Claude Duet처럼 계속 확인하는 앱은 서버와 공개 주소가 항상 켜져 있어야 합니다.
 
 기존 HTTPS 프록시가 있다면 Tailscale은 필요하지 않습니다. 공용 HTTPS는 연결 키나 별도 관리 화면 방문 없이 패스키로 동의합니다. 출처가 분리되어 있으면 `DOT_APPROVAL_MODE=admin`을 자동 선택하고 비공개 관리 화면에서 코드로 승인합니다. `key`는 명시적으로 선택하는 연결 키 방식입니다. **AI 연결**에서 연결을 해제할 수 있습니다.
 
@@ -101,6 +112,6 @@ uv run python scripts/smoke-dot.py https://your-host.example
 <a id="protocol"></a>
 ## 프로토콜
 
-MCP `2026-07-28`과 `kakao.read`, `kakao.events` 범위를 제공합니다. DCR·ChatGPT CIMD를 지원하며 CIMD 가져오기에 실패했다고 임의 리디렉션을 허용하지 않습니다. CIMD는 `none`, DCR은 `none`, `client_secret_basic`, `client_secret_post`를 지원합니다. `private_key_jwt`는 지원하지 않습니다.
+MCP `2026-07-28`과 `kakao.read`, `kakao.events` 범위를 제공합니다. `initialize`로 시작하는 이전 버전(`2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`)도 받지만 이벤트는 `2026-07-28`에서만 알립니다. 모든 요청에는 OAuth 토큰이 필요합니다. DCR과 ChatGPT·Claude CIMD를 지원하며 CIMD 가져오기에 실패했다고 임의 리디렉션을 허용하지 않습니다. CIMD는 `none`, DCR은 `none`, `client_secret_basic`, `client_secret_post`를 지원합니다. `private_key_jwt`는 지원하지 않습니다.
 
 [OpenAI MCP Events](https://developers.openai.com/plugins/build/mcp-events) · [OAuth 인증](https://developers.openai.com/plugins/build/auth) · [ChatGPT 연결](https://developers.openai.com/plugins/build/app-quickstart#connect-your-mcp-server-in-chatgpt)

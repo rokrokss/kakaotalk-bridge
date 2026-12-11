@@ -240,7 +240,7 @@ def test_discovery_401_oauth_metadata_and_complete_results(plugin):
     assert next(t for t in tools if t["name"] == "send_message")["annotations"]["openWorldHint"]
     assert next(t for t in tools if t["name"] == "get_profile")["_meta"]["openai/profile"] is True
     assert rpc(client, "events/list")["result"]["events"][0]["name"] == EVENT
-    assert "error" in rpc(client, "initialize")
+    assert rpc(client, "initialize")["result"]["protocolVersion"] == "2025-11-25"
     assert "error" in call(client, "get_recent_messages", limit=True)
     assert "error" in call(client, "get_recent_messages", arbitrary_command="private")
 
@@ -626,6 +626,162 @@ def test_cimd_is_verified_and_failed_fetch_does_not_allow_redirect_wildcards(plu
 
     with pytest.raises(AuthError):
         app.state.oauth.client(url)
+
+
+CLAUDE = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback"
+# The document Claude serves for its hosted apps (claude.ai, Desktop, mobile).
+CLAUDE_DOCUMENT = {
+    "client_id": CLAUDE,
+    "client_name": "Claude",
+    "client_uri": "https://claude.ai",
+    "redirect_uris": [CLAUDE_REDIRECT],
+    "grant_types": [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    ],
+    "response_types": ["code"],
+    "token_endpoint_auth_method": "none",
+}
+
+
+def claude_authorize(client, client_id=CLAUDE):
+    return client.get(
+        "/authorize",
+        params={
+            "response_type": "code",
+            "client_id": client_id,
+            "redirect_uri": CLAUDE_REDIRECT,
+            "resource": BASE + "/mcp",
+            "scope": SCOPES,
+            "state": "claude-state",
+            "code_challenge_method": "S256",
+            "code_challenge": base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest())
+            .decode()
+            .rstrip("="),
+        },
+    )
+
+
+def test_claude_cimd_links_refreshes_and_rejects_other_documents(plugin, monkeypatch):
+    _client, app, *_ = plugin
+    from dot_plugin import network
+
+    document = deepcopy(CLAUDE_DOCUMENT)
+    fetched = []
+    monkeypatch.setattr(
+        network,
+        "public_request",
+        lambda target: fetched.append(target) or (200, json.dumps(document).encode()),
+    )
+    with TestClient(app, base_url=BASE) as claude:
+        page = claude_authorize(claude)
+        assert page.status_code == 200, page.text
+        assert fetched == [CLAUDE]
+        assert "<strong>Claude</strong>" in page.text
+        assert "form-action 'self' https://claude.ai;" in page.headers["content-security-policy"]
+        ticket = re.search(r'name="ticket" value="([^"]+)"', page.text)[1]
+        approval = claude.post(
+            "/authorize",
+            data={"ticket": ticket, "link_key": "L" * 43},
+            headers={"Origin": BASE},
+            follow_redirects=False,
+        )
+        assert approval.status_code == 303, approval.text
+        location = approval.headers["location"]
+        assert location.startswith(CLAUDE_REDIRECT + "?")
+        code = parse_qs(urlsplit(location).query)["code"][0]
+        tokens = claude.post(
+            "/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": CLAUDE_REDIRECT,
+                "client_id": CLAUDE,
+                "resource": BASE + "/mcp",
+                "code_verifier": VERIFIER,
+            },
+        ).json()
+        assert tokens["scope"] == SCOPES, tokens
+        refreshed = claude.post(
+            "/token",
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": tokens["refresh_token"],
+                "client_id": CLAUDE,
+                "resource": BASE + "/mcp",
+            },
+        ).json()
+        assert "access_token" in refreshed, refreshed
+        claude.headers["Authorization"] = "Bearer " + refreshed["access_token"]
+        assert call(claude, "get_profile")["result"]["structuredContent"]["id"]
+
+        # Only Claude's hosted-app document is accepted, and only with claude.ai redirects.
+        assert (
+            claude_authorize(
+                claude, "https://claude.ai/oauth/claude-code-client-metadata"
+            ).status_code
+            == 401
+        )
+        app.state.store.delete("client", CLAUDE)
+        document["redirect_uris"] = ["https://evil.example/api/mcp/auth_callback"]
+        assert claude_authorize(claude).status_code == 401
+        app.state.store.delete("client", CLAUDE)
+        monkeypatch.setattr(network, "public_request", lambda target: (403, b"blocked"))
+        assert claude_authorize(claude).status_code == 401
+
+
+@pytest.mark.parametrize("version", ["2025-11-25", "2025-06-18", "2025-03-26"])
+def test_oauth_clients_can_use_the_initialize_handshake(plugin, version):
+    client, *_ = plugin
+    initialized = rpc(client, "initialize", {"protocolVersion": version})["result"]
+    assert initialized["protocolVersion"] == version
+    assert initialized["capabilities"] == {"tools": {}}
+    assert "resultType" not in initialized
+    assert (
+        client.post(
+            "/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}
+        ).status_code
+        == 202
+    )
+    client.headers["MCP-Protocol-Version"] = version
+    tools = rpc(client, "tools/list")["result"]
+    assert len(tools["tools"]) == 13 and "resultType" not in tools
+    assert call(client, "get_profile")["result"]["structuredContent"]["id"]
+    # The handshake never replaces the bearer token.
+    del client.headers["Authorization"]
+    assert (
+        client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).status_code
+        == 401
+    )
+
+
+def test_official_python_mcp_client_connects_over_oauth(plugin):
+    import anyio
+    import httpx
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    client, app, *_ = plugin
+
+    async def connect():
+        async with (
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                headers={"Authorization": client.headers["Authorization"]},
+            ) as http,
+            streamable_http_client(BASE + "/mcp", http_client=http) as (read, write, _),
+            ClientSession(read, write) as session,
+        ):
+            result = await session.initialize()
+            assert result.serverInfo.name == "kakaotalk-bridge"
+            assert len((await session.list_tools()).tools) == 13
+            result = await session.call_tool("get_profile", {})
+            assert not result.isError
+            assert result.structuredContent["id"]
+
+    anyio.run(connect)
 
 
 def test_send_oauth_scope_annotations_and_argument_validation(plugin, monkeypatch):

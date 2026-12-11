@@ -437,12 +437,19 @@ def test_sidecar_probe_before_approval_and_tool_calls_on_every_protocol(bridge, 
         private.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).status_code
         == 401
     )
-    # The public protocol contract is unchanged.
+    # The public listener accepts the same handshake, but only with an OAuth token.
+    assert (
+        public.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).status_code
+        == 401
+    )
     _, form = link(public)
     public.headers["Authorization"] = (
         "Bearer " + public.post("/token", data=form).json()["access_token"]
     )
-    assert rpc(public, "initialize", {"protocolVersion": version})["error"]["code"] == -32022
+    assert (
+        rpc(public, "initialize", {"protocolVersion": version})["result"]["protocolVersion"]
+        == version
+    )
 
 
 def test_official_python_mcp_client_can_initialize_list_and_call(bridge):

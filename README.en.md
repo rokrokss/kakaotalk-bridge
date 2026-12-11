@@ -72,7 +72,8 @@ Choose where to use your messages under **AI 연결 → AI 연결 설정** (AI c
 
 | Where you want to use it | Choose in the admin console | What you need |
 | --- | --- | --- |
-| ChatGPT without a public server address | **ChatGPT → 개인 터널** (personal tunnel) | An OpenAI tunnel ID and a runtime API key. [Tunnel guide](docs/openai-tunnel.md) |
+| ChatGPT and Dot without a public server address | **ChatGPT → 개인 터널** (personal tunnel) | An OpenAI tunnel ID and a runtime API key. [Tunnel guide](docs/openai-tunnel.md) |
+| Claude and Claude Duet | **Claude → 기존 HTTPS 주소** (existing HTTPS address) or **Tailscale로 주소 만들기** (create an address with Tailscale) | A configured HTTPS proxy or Tailscale Funnel. [Claude guide](docs/dot-plugin.md#claude) |
 | ChatGPT or another remote AI over HTTPS | **기존 HTTPS 주소** (existing HTTPS address) or **Tailscale로 주소 만들기** (create an address with Tailscale) | A configured HTTPS proxy or Tailscale Funnel. [HTTPS guide](docs/dot-plugin.md) |
 | An AI app on your computer | **내 컴퓨터의 AI 앱** (AI app on my computer) | A client that can run an MCP command, plus SSH access if the server is remote. [Client setup](docs/api.md#stdio-mcp) |
 

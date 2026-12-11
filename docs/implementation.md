@@ -31,6 +31,7 @@ Apple Silicon Mac(macOS 27.0.1, Lima 2.2.1)의 실제 설치에서 Lima가 VM �
 - docker 그룹 계정의 SSH `bridge mcp`.
 - Apple Silicon Mac의 Lima VM에서 릴리스 설치와 소스로 받은 설치의 업데이트, 업데이트 실패 시 이전 코드·서비스로의 복구, `kakaotalk-bridge` 명령의 `doctor`·stdio MCP·`cleanup`.
 - v0.3.3 설치에서 v0.4.0-rc.1로의 업데이트: 인증 키·볼륨·이미지 외 `.env` 유지, `api`의 보관 기간이 30일에서 무제한으로 바뀜, 첨부 조회 경로(`/v2/attachments`) 응답. 등록 전이라 Iris는 실행되지 않아 v7 교체는 확인하지 않았습니다.
+- Apple Silicon Mac의 Lima VM에 소스로 설치하고 Tailscale Funnel로 연 주소를 claude.ai 사용자 지정 커넥터로 추가: Claude CIMD 등록, 관리 화면의 코드 승인, MCP `2026-07-28`(`server/discover`) 접속과 도구 13개 목록, claude.ai 대화와 Claude Duet에서 `get_collector_status` 호출.
 
 <a id="automated-checks"></a>
 
@@ -63,6 +64,7 @@ Apple Silicon Mac(macOS 27.0.1, Lima 2.2.1)의 실제 설치에서 Lima가 VM �
 - Windows·WSL2, Intel Mac, amd64 호스트의 redroid·카카오톡 로그인·수집.
 - 카카오톡 26.8.2 외 버전·스키마와 다른 호스트·커널 호환성.
 - Tailscale·Funnel 신규 설정과 새 OpenAI 터널 생성의 전체 과정.
+- Claude 커넥터의 실제 토큰 갱신·패스키 승인·전송. 자동 테스트는 Claude의 CIMD 문서로 승인·토큰 갱신을, 공식 Python MCP 클라이언트로 `initialize` 접속을 확인합니다.
 - 전체 대화 기록의 완전성, 수집 전후 읽음 상태 전체 비교, 24–72시간 연속 수신과 디스크 사용량.
 - 실제 MCP 이벤트 실행. 자동 구독은 요구 사항이 아닙니다.
 - 그룹·오픈채팅방과 최근 알림이 없는 대화방으로의 실제 전송.

@@ -97,8 +97,8 @@
 ## AI 연결
 
 1. **AI 연결 → AI 연결 설정**을 여세요. **사용할 곳 → 서버 준비 → AI 앱에 추가** 중 지금 단계 하나만 표시합니다.
-2. **어디에서 메시지를 사용하시겠어요?** 화면에서 **ChatGPT**, **내 컴퓨터의 AI 앱**, **다른 원격 AI 서비스** 중 하나를 고르세요. 나중에 하려면 **닫기**를 누르세요. 수집은 계속됩니다.
-3. **서버 준비**에서 방식을 확인하고 필요한 값을 입력하세요. ChatGPT는 **개인 터널**(권장)·**기존 HTTPS 주소**·**Tailscale로 주소 만들기**, 원격 서비스는 HTTPS·Tailscale 중 고를 수 있습니다. 내 컴퓨터의 AI 앱(stdio)은 이 단계 없이 바로 마지막 단계로 갑니다. 여러 방식을 함께 사용할 수 있고 기존 연결은 유지됩니다.
+2. **어디에서 메시지를 사용하시겠어요?** 화면에서 **ChatGPT**, **Claude**, **내 컴퓨터의 AI 앱**, **다른 원격 AI 서비스** 중 하나를 고르세요. 나중에 하려면 **닫기**를 누르세요. 수집은 계속됩니다.
+3. **서버 준비**에서 방식을 확인하고 필요한 값을 입력하세요. ChatGPT는 **개인 터널**(권장)·**기존 HTTPS 주소**·**Tailscale로 주소 만들기**, Claude와 원격 서비스는 HTTPS·Tailscale 중 고를 수 있습니다. 내 컴퓨터의 AI 앱(stdio)은 이 단계 없이 바로 마지막 단계로 갑니다. 여러 방식을 함께 사용할 수 있고 기존 연결은 유지됩니다.
 4. 설정이 끝나면 **AI 앱에 추가** 단계에 터널 ID·MCP URL·stdio 설정과 따라 할 순서가 나옵니다. [AI 클라이언트에서 마무리](#finish-in-your-ai-client)하세요. HTTPS는 OAuth를, 개인 터널은 승인된 비공개 연결을 사용합니다.
 5. AI에 수집 상태를 요청하고 휴대폰에서 직접 보낸 메시지를 조회하세요. 원격 연결은 요청이 성공하면 마지막 단계에 성공 시각이 표시됩니다.
 
@@ -116,10 +116,12 @@ ChatGPT 웹의 [플러그인](https://chatgpt.com/plugins)에서 **+ → 사용�
 | Bridge 연결 방식 | 클라이언트 입력 | 접근 완료 |
 | --- | --- | --- |
 | 개인 터널 | **터널(Tunnel)**, 저장된 터널 ID, 승인된 개인 연결의 **인증 없음(No authentication)** | Bridge에서 접근이 허용되어야 합니다. 터널이 없으면 워크스페이스 연결과 Tunnels Read + Use 권한을 확인하세요. [터널 준비](openai-tunnel.md#before-setup) |
-| 기존 HTTPS·Tailscale | `/mcp`를 포함한 **MCP 서버 URL**, **OAuth**. ChatGPT가 등록 방식을 물으면 CIMD, 선택적 고정 인증 정보는 비워 둠 | 패스키로 동의하거나 **AI 연결 → 연결 승인**에서 코드를 맞춘 뒤 클라이언트로 돌아가 완료 |
+| 기존 HTTPS·Tailscale | `/mcp`를 포함한 **MCP 서버 URL**, **OAuth**. ChatGPT가 등록 방식을 물으면 CIMD, 선택적 고정 인증 정보는 비워 둠. Claude는 같은 URL로 사용자 지정 커넥터 추가 | 패스키로 동의하거나 **AI 연결 → 연결 승인**에서 코드를 맞춘 뒤 클라이언트로 돌아가 완료 |
 | 로컬·SSH 앱 | **설정 복사** 후 기존 서버를 유지하며 `mcpServers`에 `kakaotalk` 추가. 폼이라면 명령·인수 복사 | 저장 후 MCP 새로고침 또는 앱 재시작, Bridge 활성화. SSH는 비밀번호 입력 없이 접속 가능해야 함. [예시](api.md#stdio-mcp) |
 
 ChatGPT에서 안내를 확인하고 플러그인을 만들어 설치한 뒤 대화에서 **@KakaoTalk Bridge**를 선택하세요. 생성할 수 없으면 워크스페이스 권한과 [공식 안내](https://developers.openai.com/api/docs/guides/custom-mcp-server)를 확인하세요.
+
+Claude는 [Claude 플러그인](https://claude.ai/plugins)에서 **Add → Add custom connector**를 열고 같은 MCP 서버 URL을 입력하세요. 이름은 **KakaoTalk Bridge**로 채워집니다. OAuth 클라이언트는 기본값(CIMD)으로 두고 **Add**를 누르세요. 연결하면 Claude 대화와 Claude Duet에서 쓸 수 있습니다. 기존 HTTPS나 Tailscale로 만든 주소가 필요합니다. [Claude 연결](dot-plugin.md#claude)
 
 **Tailscale 승인 요청:** 표시된 링크에서 로그인·승인을 완료하고 돌아와 **설정 계속**을 누르세요. 추가 요청이 있으면 반복하세요. MCP URL이 저장되면 HTTPS 절차를 따르세요.
 

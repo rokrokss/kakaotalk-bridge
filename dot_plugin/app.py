@@ -47,8 +47,9 @@ Photos, files and other attachments are not stored. get_message_attachment reads
 Sending is text only. A native quote reply and media, link, emoticon or location sends are not available.
 """
 
-# tunnel-client v0.0.15 probes with older MCP protocol versions at startup.
-TUNNEL_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+# Older MCP versions that start with an initialize handshake. tunnel-client
+# v0.0.15 probes with them at startup, and Claude's connectors may use them.
+LEGACY_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 TUNNEL_DISCOVERY = {
     "initialize",
     "notifications/initialized",
@@ -426,9 +427,9 @@ def create_app(
         )
         response = HTMLResponse(
             page(
-                "ChatGPT 연결",
-                f"""<h1>ChatGPT 연결</h1>
-<p>수집한 카카오톡 메시지를 ChatGPT에서 조회하세요.</p>
+                "AI 연결",
+                f"""<h1>AI 연결</h1>
+<p>수집한 카카오톡 메시지를 ChatGPT·Claude 등 AI에서 조회하세요.</p>
 <p>MCP 서버를 추가할 때 아래 주소를 사용하고 OAuth 인증을 선택하세요.</p>
 <code class="endpoint">{escape(config.resource)}</code>
 <p>{instruction}</p>
@@ -635,17 +636,13 @@ def create_app(
         if method == "ping":
             return {}
         if method == "initialize":
-            if auth.transport == "tunnel":
-                version = params.get("protocolVersion")
-                return {
-                    "protocolVersion": version
-                    if version in TUNNEL_PROTOCOLS
-                    else TUNNEL_PROTOCOLS[0],
-                    "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "kakaotalk-bridge", "version": "0.4.0"},
-                    "instructions": INSTRUCTIONS,
-                }
-            raise RpcError("MCP_2026_07_28_required_use_server_discover", -32022)
+            version = params.get("protocolVersion")
+            return {
+                "protocolVersion": version if version in LEGACY_PROTOCOLS else LEGACY_PROTOCOLS[0],
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "kakaotalk-bridge", "version": "0.4.0"},
+                "instructions": INSTRUCTIONS,
+            }
         raise RpcError("method_not_found", -32601)
 
     def request_principal(request, *, discovery=False):
@@ -702,10 +699,7 @@ def create_app(
             version = request.headers.get(
                 "mcp-protocol-version", meta.get("io.modelcontextprotocol/protocolVersion")
             )
-            allowed_versions = (None, PROTOCOL)
-            if auth.transport == "tunnel":
-                allowed_versions += TUNNEL_PROTOCOLS
-            if version not in allowed_versions:
+            if version not in (None, PROTOCOL, *LEGACY_PROTOCOLS):
                 raise RpcError("unsupported_protocol_version", -32022)
             output = await run_in_threadpool(dispatch, msg["method"], params, principal)
             result["result"] = {
@@ -718,9 +712,7 @@ def create_app(
                     }
                 },
             }
-            if auth.transport == "tunnel" and (
-                msg["method"] == "initialize" or version in TUNNEL_PROTOCOLS
-            ):
+            if msg["method"] == "initialize" or version in LEGACY_PROTOCOLS:
                 result["result"] = output
         except RpcError as error:
             result["error"] = {"code": error.code, "message": error.message}
