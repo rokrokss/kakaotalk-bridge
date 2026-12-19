@@ -640,7 +640,7 @@ def create_app(
             return {
                 "protocolVersion": version if version in LEGACY_PROTOCOLS else LEGACY_PROTOCOLS[0],
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "kakaotalk-bridge", "version": "0.4.0"},
+                "serverInfo": {"name": "kakaotalk-bridge", "version": "0.4.1"},
                 "instructions": INSTRUCTIONS,
             }
         raise RpcError("method_not_found", -32601)
@@ -708,7 +708,7 @@ def create_app(
                 "_meta": {
                     "io.modelcontextprotocol/serverInfo": {
                         "name": "kakaotalk-bridge",
-                        "version": "0.4.0",
+                        "version": "0.4.1",
                     }
                 },
             }
