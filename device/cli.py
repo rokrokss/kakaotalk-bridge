@@ -31,13 +31,27 @@ def adb(*args, timeout=25, check=True):
     return result.stdout.strip()
 
 
-def connect():
-    subprocess.run(
-        ["adb", "connect", os.getenv("ADB_TARGET", "redroid:5555")],
-        capture_output=True,
-        timeout=15,
-        check=False,
+def transport_state():
+    """The target's state in this container's adb server, or None without a transport."""
+    target = os.getenv("ADB_TARGET", "redroid:5555")
+    result = subprocess.run(
+        ["adb", "devices"], capture_output=True, text=True, timeout=15, check=False
     )
+    for row in result.stdout.splitlines()[1:]:
+        serial, _, state = row.partition("\t")
+        if serial == target:
+            return state.strip()
+    return None
+
+
+def connect():
+    target = os.getenv("ADB_TARGET", "redroid:5555")
+    # The adb server keeps a transport that adbd refused or lost, and `adb connect` then
+    # answers "already connected" without a new handshake: an unauthorized transport would
+    # stay refused after adb_keys became readable again. Drop it so adbd checks the keys anew.
+    if transport_state() in ("unauthorized", "offline"):
+        subprocess.run(["adb", "disconnect", target], capture_output=True, timeout=15, check=False)
+    subprocess.run(["adb", "connect", target], capture_output=True, timeout=15, check=False)
     # Secure userdebug adbd may start as shell after an Android restart. Only an
     # already-authorized collector key can request root; no pairing bypass.
     if adb("shell", "id", "-u", check=False) == "2000":

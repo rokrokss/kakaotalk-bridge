@@ -20,6 +20,10 @@ Apple Silicon Mac의 Lima VM에 v0.3.1을 새로 설치한 실제 계정에서, 
 
 Apple Silicon Mac(macOS 27.0.1, Lima 2.2.1)의 실제 설치에서 Lima가 VM 안의 포트를 Mac으로 하나도 전달하지 않았고, Mac이나 VM을 다시 시작해도 같았습니다. v0.3.2에서 v0.3.3-rc.1로 업데이트하자 Lima의 포트 전달 규칙이 지워지고, LaunchAgent의 SSH 연결로 관리 화면과 HTTPS 포트가 응답했습니다. SSH 프로세스를 강제로 종료했을 때, VM 안에서 패킷을 버려 응답 없는 연결을 만들었을 때, VM을 다시 시작했을 때 모두 다시 연결되었습니다. 실제 Mac 잠자기와 새로 설치는 확인하지 않았습니다.
 
+### 재시작 후 ADB 인증
+
+Apple Silicon Mac의 Lima VM에서 v0.4.0을 쓰는 실제 설치를 하루 넘게 끈 뒤 다시 켜자, Android가 수집기 키를 거부해 수집기와 device-agent의 ADB가 `unauthorized`에 머물렀고 수집이 멈췄습니다. `kakaotalk-bridge doctor`는 모든 항목을 정상으로 보고했습니다. 거부된 인증에는 adbd가 키 파일을 읽은 기록이 없었고, Android의 키 저장소가 다시 쓴 `adb_keys`는 `system` 그룹이라 shell로 실행되는 adbd가 읽을 수 없었습니다. 같은 기기 이미지에서 `adb-init`과 같은 권한으로 `chmod 2750`을 하면 `/data/misc/adb`의 setgid가 오류 없이 빠지고, FSETID를 더하면 유지되는 것을 확인했습니다. 실제 설치의 수집기에서 거부된 연결을 끊고 다시 연결하자 바로 인증되어 밀린 행을 저장했습니다. 바뀐 `adb-init`은 릴리스된 기기 이미지와 임시 폴더로, 수집기의 다시 연결과 `doctor`의 태블릿 연결 점검은 합성 데이터로만 검사했습니다. 실제 설치에서 이 수정으로 재시작하는 것은 확인하지 않았습니다.
+
 <a id="test-environments"></a>
 
 ## 계정 없는 테스트 환경

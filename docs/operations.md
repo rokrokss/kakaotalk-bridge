@@ -46,7 +46,7 @@ docker compose logs --tail 30 iris-collector   # Recent collector log
 | 점검 결과 갱신 필요 | **태블릿 및 설정 → 상태 확인**. 오래된 점검만으로 승인이 취소되지는 않음 |
 | 휴대폰 재확인 필요 | 휴대폰을 직접 확인하고 **휴대폰 확인**에서 갱신 |
 | 이벤트 허용 후 알림 없음 | 클라이언트의 구독·만료·실행 상태 확인. 허용만으로 구독되지 않음. [이벤트](events.md) |
-| ADB unauthorized | 원래 device-state·iris-state 키를 유지하고 `kakaotalk-bridge stop` 후 `kakaotalk-bridge start`. ADB 인증을 끄지 말 것 |
+| ADB unauthorized | `doctor`의 **태블릿 연결**이 확인 필요로 표시됩니다. 수집기는 거부된 연결을 끊고 다시 연결합니다. 계속되면 원래 device-state·iris-state 키를 유지하고 `kakaotalk-bridge stop` 후 `kakaotalk-bridge start`. ADB 인증을 끄지 말 것 |
 
 <a id="web-connection-setup"></a>
 ## 웹 연결 설정 서비스
@@ -101,7 +101,7 @@ kakaotalk-bridge start   # Applies the saved connection and the .bridge/ Compose
 - redroid는 반복 실패를 막기 위해 자동으로 다시 시작하지 않습니다. 필요하면 `kakaotalk-bridge start`를 실행하세요. 다른 서비스는 `unless-stopped`입니다.
 - Linux 자동 복구: `deploy/kakaotalk-bridge-supervisor.service.example`의 경로를 고쳐 설치하세요. 30분에 redroid 재시작을 최대 3회로 제한합니다.
 - 공개 HTTPS는 별도 `dot-ingress`를 거칩니다. `docker/Caddyfile.public`(비밀값 없음)은 UID 10001이 읽을 수 있어야 합니다(보통 0644).
-- `adb-init`은 Android를 만들기 전에 수집기 공개 키 두 개만 준비하며, 승인된 수집기는 root ADB를 씁니다. Android·device-state·iris-state는 함께 백업·복구하고 실행 중에 키를 바꾸지 마세요. Iris 인증 파일은 등록과 함께 자동으로 교체됩니다.
+- `adb-init`은 Android를 만들기 전에 수집기 공개 키 두 개만 준비하며, 승인된 수집기는 root ADB를 씁니다. 키 폴더 `/data/misc/adb`의 setgid를 유지해 Android가 다시 쓴 키 파일도 adbd가 읽을 수 있게 합니다. Android·device-state·iris-state는 함께 백업·복구하고 실행 중에 키를 바꾸지 마세요. Iris 인증 파일은 등록과 함께 자동으로 교체됩니다.
 
 <a id="storage-locations"></a>
 ## 저장 위치

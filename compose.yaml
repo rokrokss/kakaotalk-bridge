@@ -40,7 +40,8 @@ services:
     command: []
     restart: "no"
     network_mode: none
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    # FSETID keeps the setgid bit on /data/misc/adb, which belongs to group shell, not root.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, FSETID]
     volumes: [device-state:/device-state, iris-state:/iris-state, android-data:/android-data]
 
   redroid:
