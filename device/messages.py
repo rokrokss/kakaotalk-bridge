@@ -2,6 +2,7 @@
 
 MESSAGES = {
     "adb_failed": "태블릿과 통신하지 못했습니다. redroid가 실행 중인지 확인하세요.",
+    "adb_keys_group_unsafe": "태블릿 ADB 키 폴더의 권한을 설정하지 못했습니다. 설치 명령을 다시 실행해 Bridge 파일을 맞춘 뒤 kakaotalk-bridge start를 실행하세요.",
     "root_adb_required": "태블릿의 관리자 ADB 연결을 사용할 수 없습니다. redroid를 다시 시작한 뒤 시도하세요.",
     "android_not_ready": "Android가 시작 중입니다. 잠시 기다린 뒤 설정을 새로고침하세요.",
     "device_state_unavailable": "태블릿 상태를 읽지 못했습니다. 잠시 후 다시 확인하세요.",

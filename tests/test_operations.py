@@ -388,6 +388,38 @@ def test_doctor_prints_a_korean_summary_and_json_on_request(tmp_path, monkeypatc
     assert json.loads(capsys.readouterr().out)["services"][1]["State"] == "exited"
 
 
+@pytest.mark.parametrize(
+    "state, ok, text",
+    [
+        ("device", True, "태블릿 연결: 정상 (수집기 인증됨)"),
+        ("unauthorized", False, "태블릿이 수집기 키를 거부했습니다"),
+        ("offline", True, "태블릿 연결: 연결 대기"),
+        (None, True, "태블릿 연결: 연결 대기"),
+    ],
+)
+def test_doctor_fails_only_when_android_refuses_the_collector_key(
+    tmp_path, monkeypatch, capsys, state, ok, text
+):
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    (tmp_path / ".env").write_text("COMPOSE_PROJECT_NAME=kakaotalk-bridge\n")
+    monkeypatch.setattr(cli, "run", lambda args, **kwargs: "linux/aarch64")
+    monkeypatch.setattr(doctor, "certificate", lambda: {"ok": True, "days": None})
+    rows = [{"Service": name, "State": "running", "Health": ""} for name in cli.services()]
+    listing = "List of devices attached\n" + (f"redroid:5555\t{state}\n" if state else "")
+
+    def compose(*args, **kwargs):
+        if args[:1] == ("exec",):
+            assert args[1:] == ("-T", "iris-collector", "adb", "devices")
+            return listing
+        return json.dumps(rows)
+
+    monkeypatch.setattr(cli, "compose", compose)
+    monkeypatch.setattr(cli.Path, "exists", lambda self: True)
+    monkeypatch.setattr(cli.Path, "is_file", lambda self: True)
+    assert doctor.doctor() is ok
+    assert text in capsys.readouterr().out
+
+
 def test_shared_code_is_readable_but_private_state_is_untouched(tmp_path):
     from ops.source import share_code
 

@@ -50,6 +50,7 @@ def doctor(report=True):
         if not (cli.ROOT / "secrets" / name).is_file()
     ]
     reports["certificate"] = certificate()
+    reports["tablet"] = tablet(reports["services"])
     if cli.read_env().get("OPENAI_TUNNEL_ENABLED") == "1":
         from ops.tunnel import status
 
@@ -66,7 +67,9 @@ def doctor(report=True):
         if row["State"] == "running" and row["Health"] in ("", "healthy")
     }
     ok = (
-        all(reports[name]["ok"] for name in ("docker", "compose", "binder", "certificate"))
+        all(
+            reports[name]["ok"] for name in ("docker", "compose", "binder", "certificate", "tablet")
+        )
         and not reports["missing_secrets"]
         and expected <= healthy
     )
@@ -75,6 +78,28 @@ def doctor(report=True):
     elif report:
         print(doctor_text(reports, expected, ok))
     return ok
+
+
+def tablet(services):
+    """Whether Android accepts the collector's ADB key.
+
+    Only a refused key fails: Android that is still starting has no transport yet, and
+    update and setup wait on this report while it boots.
+    """
+    if not any(
+        row["Service"] == "iris-collector" and row["State"] == "running" for row in services
+    ):
+        return {"ok": True, "state": None}
+    try:
+        listing = cli.compose("exec", "-T", "iris-collector", "adb", "devices", capture=True)
+    except (RuntimeError, OSError):
+        return {"ok": True, "state": "unknown"}
+    state = "waiting"
+    for row in listing.splitlines()[1:]:
+        serial, _, value = row.partition("\t")
+        if serial == "redroid:5555":
+            state = value.strip()
+    return {"ok": state != "unauthorized", "state": state}
 
 
 def certificate():
@@ -109,6 +134,19 @@ def doctor_text(reports, expected, ok):
         if cert["days"] < 30:
             return f"  HTTPS 인증서: 곧 만료 ({cert['days']}일 남음, 운영 안내의 인증서 갱신을 따르세요)"
         return line("HTTPS 인증서", True, f"{cert['expires']}까지")
+
+    def tablet_line(report):
+        if report["state"] == "device":
+            return line("태블릿 연결", True, "수집기 인증됨")
+        if report["state"] == "unauthorized":
+            return line(
+                "태블릿 연결",
+                False,
+                "태블릿이 수집기 키를 거부했습니다. kakaotalk-bridge stop 후 kakaotalk-bridge start를 실행하세요",
+            )
+        if report["state"] == "unknown":
+            return "  태블릿 연결: 확인하지 못함 (수집기 컨테이너에서 ADB를 실행하지 못했습니다)"
+        return "  태블릿 연결: 연결 대기 (Android가 시작 중이거나 수집기가 다시 연결하는 중입니다)"
 
     states = {
         "running": "실행 중",
@@ -145,6 +183,8 @@ def doctor_text(reports, expected, ok):
             "starting": ", 시작 확인 중",
         }.get(row.get("Health", "") if row else "", "")
         lines.append(f"    {name}: {state}{health}")
+    if reports.get("tablet", {}).get("state"):
+        lines.append(tablet_line(reports["tablet"]))
     if "tunnel" in reports:
         lines.append(
             line(

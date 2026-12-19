@@ -2,6 +2,7 @@
 
 import base64
 import os
+import stat
 import struct
 import subprocess
 from pathlib import Path
@@ -45,6 +46,11 @@ def provision(device="/device-state", iris="/iris-state", android="/android-data
     target.mkdir(mode=0o2750, parents=True, exist_ok=True)
     os.chown(target, 1000, 2000)
     target.chmod(0o2750)
+    # Android's key store rewrites adb_keys as system, and adbd reads it as shell: only the
+    # setgid bit puts the new file in group shell. chmod drops the bit without an error when
+    # the caller lacks CAP_FSETID, after which adbd refuses every key once Android rewrites.
+    if not target.stat().st_mode & stat.S_ISGID:
+        raise RuntimeError("adb_keys_group_unsafe")
     staged = target / "adb_keys.bridge-next"
     with staged.open("w") as output:
         output.write("".join(key + " kakaotalk-bridge\n" for key in keys))
@@ -55,6 +61,11 @@ def provision(device="/device-state", iris="/iris-state", android="/android-data
 
 
 if __name__ == "__main__":
+    from device.messages import message
+
     os.umask(0o077)
-    count = provision()
+    try:
+        count = provision()
+    except RuntimeError as exc:
+        raise SystemExit(message(exc)) from None
     print(f"ADB 인증 준비 완료: 수집기 키 {count}개, 개인 키는 유지했습니다.")
