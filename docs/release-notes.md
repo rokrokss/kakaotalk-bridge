@@ -21,7 +21,13 @@ curl -fsSL https://raw.githubusercontent.com/rokrokss/kakaotalk-bridge/main/inst
 
 ## 확인한 범위
 
-자동 테스트로 키 폴더의 setgid가 빠졌을 때 `adb-init`이 멈추는 동작, 거부된 ADB 연결을 끊고 다시 연결하는 동작, 상태 점검의 태블릿 연결 표시, Claude CIMD 등록과 리디렉션 제한을 확인했습니다.
+자동 테스트로 키 폴더의 setgid가 빠졌을 때 `adb-init`이 멈추는 동작, 거부된 ADB 연결을 끊고 다시 연결하는 동작, 상태 점검의 태블릿 연결 표시, Claude CIMD 등록과 리디렉션 제한을 확인했습니다. 함께, Apple Silicon Mac의 Lima VM에서 실제 카카오톡 계정으로 수집 중인 설치에서 다음을 확인했습니다.
+
+- 0.4.0에서 설치 명령을 다시 실행해 이 버전의 시험판(v0.4.1-rc.1)으로 업데이트했습니다. 인증 키, 볼륨, 이미지 주소 외의 `.env`는 그대로였고, 이미지 주소는 시험판의 `release.json`과 같았습니다. 상태 점검이 모두 정상이었고 수집이 이어졌습니다.
+- 업데이트로 태블릿 키 폴더의 setgid가 돌아왔습니다. VM을 끈 뒤 설치 명령으로 다시 켜도 Android가 첫 연결부터 수집기 키를 받아들였고 허용 창은 뜨지 않았습니다. 다시 실행한 설치 명령은 업데이트하지 않았습니다.
+- 키 파일을 adbd가 읽지 못하게 해 같은 장애를 만들자 상태 점검이 태블릿 연결을 확인 필요로 보고했고, 키 파일을 되돌리자 수집기가 스스로 다시 연결해 30초 안에 수집을 이어 갔습니다.
+
+Claude 커넥터는 소스로 설치한 계정 없는 테스트 VM에서 claude.ai와 Claude Duet으로 확인했으며, 이 실제 설치에는 연결하지 않았습니다. `kakaotalk-bridge upgrade` 명령으로의 업데이트, Linux 설치에서의 업데이트, 실제 Mac 잠자기와 재시동은 확인하지 않았습니다.
 
 새로 설치하는 방법과 실행 조건은 [설치 안내](https://github.com/rokrokss/kakaotalk-bridge/blob/main/docs/quickstart.md)를 참고하세요.
 

@@ -22,7 +22,7 @@ Apple Silicon Mac(macOS 27.0.1, Lima 2.2.1)의 실제 설치에서 Lima가 VM �
 
 ### 재시작 후 ADB 인증
 
-Apple Silicon Mac의 Lima VM에서 v0.4.0을 쓰는 실제 설치를 하루 넘게 끈 뒤 다시 켜자, Android가 수집기 키를 거부해 수집기와 device-agent의 ADB가 `unauthorized`에 머물렀고 수집이 멈췄습니다. `kakaotalk-bridge doctor`는 모든 항목을 정상으로 보고했습니다. 거부된 인증에는 adbd가 키 파일을 읽은 기록이 없었고, Android의 키 저장소가 다시 쓴 `adb_keys`는 `system` 그룹이라 shell로 실행되는 adbd가 읽을 수 없었습니다. 같은 기기 이미지에서 `adb-init`과 같은 권한으로 `chmod 2750`을 하면 `/data/misc/adb`의 setgid가 오류 없이 빠지고, FSETID를 더하면 유지되는 것을 확인했습니다. 실제 설치의 수집기에서 거부된 연결을 끊고 다시 연결하자 바로 인증되어 밀린 행을 저장했습니다. 바뀐 `adb-init`은 릴리스된 기기 이미지와 임시 폴더로, 수집기의 다시 연결과 `doctor`의 태블릿 연결 점검은 합성 데이터로만 검사했습니다. 실제 설치에서 이 수정으로 재시작하는 것은 확인하지 않았습니다.
+Apple Silicon Mac의 Lima VM에서 v0.4.0을 쓰는 실제 설치를 하루 넘게 끈 뒤 다시 켜자, Android가 수집기 키를 거부해 수집기와 device-agent의 ADB가 `unauthorized`에 머물렀고 수집이 멈췄습니다. `kakaotalk-bridge doctor`는 모든 항목을 정상으로 보고했습니다. 거부된 인증에는 adbd가 키 파일을 읽은 기록이 없었고, Android의 키 저장소가 다시 쓴 `adb_keys`는 `system` 그룹이라 shell로 실행되는 adbd가 읽을 수 없었습니다. 같은 기기 이미지에서 `adb-init`과 같은 권한으로 `chmod 2750`을 하면 `/data/misc/adb`의 setgid가 오류 없이 빠지고, FSETID를 더하면 유지되는 것을 확인했습니다. 실제 설치의 수집기에서 거부된 연결을 끊고 다시 연결하자 바로 인증되어 밀린 행을 저장했습니다. 같은 설치를 v0.4.1-rc.1로 업데이트하자 키 폴더에 setgid가 돌아왔습니다. VM을 끄고 설치 명령으로 다시 켰을 때 부팅 중 `adb-init`이 다시 실행되어도 setgid가 유지되었고, Android가 새로 쓴 키 저장소 파일도 `shell` 그룹이었으며, adbd가 첫 연결부터 키 파일을 읽어 수집기를 인증했고 허용 창은 뜨지 않았습니다. 이어 `adb_keys`의 그룹을 `system`으로 바꾸고 adbd를 shell로 다시 시작해 같은 장애를 만들자 수집기가 `unauthorized`에 머물렀고, `doctor`가 태블릿 연결을 확인 필요로 보고했습니다. 그룹만 되돌리자 수집기와 device-agent가 30초 안에 스스로 다시 인증해 수집을 이어 갔습니다. 실제 Mac 잠자기와 재시동, Linux 설치는 확인하지 않았습니다.
 
 <a id="test-environments"></a>
 
